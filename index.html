@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>✦ Smart Collage Maker Rev.1</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@300;500;700;800&family=Bebas+Neue&family=Dancing+Script:wght@700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+:root {
+  --accent: #FFD700;
+  --bg: #111;
+  --card: #1c1c1c;
+  --border: #2a2a2a;
+  --text: #f0f0f0;
+  --muted: #777;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); color:var(--text); font-family:'Montserrat',sans-serif; min-height:100vh; padding-bottom:60px; }
+
+/* ── HEADER ── */
+header {
+  background:linear-gradient(135deg,#1c1c1c,#252525);
+  border-bottom:2px solid var(--accent);
+  padding:20px 20px 16px; text-align:center;
+  position:sticky; top:0; z-index:100;
+  transition:border-color 0.5s;
+}
+header h1 {
+  font-family:'Playfair Display',serif;
+  font-size:clamp(17px,4vw,24px);
+  color:var(--accent); letter-spacing:4px; text-transform:uppercase;
+  transition:color 0.5s;
+}
+header p { font-size:9px; letter-spacing:3px; color:var(--muted); margin-top:3px; text-transform:uppercase; }
+.rev-badge {
+  display:inline-block; background:var(--accent); color:#111;
+  font-size:9px; font-weight:800; letter-spacing:2px;
+  padding:2px 8px; border-radius:20px; margin-left:8px;
+  vertical-align:middle; transition:background 0.5s;
+}
+
+/* ── EDITOR ── */
+.editor { max-width:500px; margin:22px auto 0; padding:0 16px; display:flex; flex-direction:column; gap:14px; }
+
+.card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; }
+
+.card-label {
+  font-size:10px; letter-spacing:3px; text-transform:uppercase;
+  color:var(--accent); font-weight:700; margin-bottom:10px;
+  display:flex; align-items:center; gap:8px; transition:color 0.5s;
+}
+.card-label::before {
+  content:''; display:inline-block; width:6px; height:6px;
+  background:var(--accent); border-radius:50%; transition:background 0.5s;
+}
+
+/* Theme row */
+.theme-row { display:flex; gap:10px; align-items:stretch; }
+.theme-input-wrap { flex:1; }
+#theme-input {
+  width:100%; background:#111; border:1.5px solid #333; border-radius:10px;
+  color:var(--text); font-family:'Playfair Display',serif;
+  font-size:18px; padding:11px 14px; outline:none; transition:border-color 0.3s;
+}
+#theme-input:focus { border-color:var(--accent); }
+#theme-input::placeholder { color:#444; font-style:italic; }
+
+.detect-btn {
+  background:var(--accent); color:#111;
+  border:none; border-radius:10px;
+  font-family:'Montserrat',sans-serif;
+  font-size:11px; font-weight:700; letter-spacing:1px;
+  padding:0 14px; cursor:pointer; white-space:nowrap;
+  transition:filter 0.2s, background 0.5s;
+  display:flex; align-items:center; gap:6px;
+}
+.detect-btn:hover { filter:brightness(1.15); }
+.detect-btn:active { transform:scale(0.97); }
+
+/* Layout preview badge */
+.layout-badge {
+  display:none; margin-top:10px;
+  background:#111; border:1px solid #2a2a2a; border-radius:8px;
+  padding:10px 14px; align-items:center; gap:12px; font-size:12px;
+}
+.layout-badge.show { display:flex; }
+.swatch-box {
+  width:28px; height:28px; border-radius:6px;
+  border:2px solid rgba(255,255,255,0.15); flex-shrink:0; transition:background 0.4s;
+}
+.badge-text { flex:1; line-height:1.6; }
+.badge-text strong { color:var(--accent); transition:color 0.5s; display:block; }
+.badge-text small { color:var(--muted); font-size:10px; }
+/* layout mini icons */
+.layout-icon {
+  display:grid; grid-template-columns:repeat(3,8px); grid-template-rows:repeat(3,8px); gap:1.5px;
+  flex-shrink:0;
+}
+.layout-icon span { background:rgba(255,255,255,0.25); border-radius:1px; }
+
+/* Chips */
+.suggestion-chips { display:flex; flex-wrap:wrap; gap:7px; margin-top:10px; }
+.chip {
+  background:#1a1a1a; border:1px solid #333; border-radius:20px;
+  padding:5px 12px; font-size:11px; cursor:pointer;
+  color:#ccc; transition:all 0.2s; white-space:nowrap;
+}
+.chip:hover { border-color:var(--accent); color:var(--accent); }
+
+/* Title */
+.title-row { display:flex; gap:10px; }
+#custom-title {
+  flex:1; background:#111; border:1.5px solid #333; border-radius:10px;
+  color:var(--text); font-family:'Playfair Display',serif;
+  font-size:16px; padding:10px 14px; outline:none; transition:border-color 0.3s;
+}
+#custom-title:focus { border-color:var(--accent); }
+#custom-title::placeholder { color:#444; font-style:italic; }
+.gen-title-btn {
+  background:transparent; border:1.5px solid var(--accent);
+  color:var(--accent); border-radius:10px;
+  font-size:11px; font-weight:700; letter-spacing:1px;
+  padding:0 14px; cursor:pointer; white-space:nowrap;
+  transition:all 0.3s; font-family:'Montserrat',sans-serif;
+}
+.gen-title-btn:hover { background:var(--accent); color:#111; }
+#custom-subtitle {
+  width:100%; margin-top:10px;
+  background:#111; border:1.5px solid #333; border-radius:10px;
+  color:var(--text); font-family:'Montserrat',sans-serif;
+  font-size:12px; letter-spacing:2px; padding:10px 14px; outline:none;
+  transition:border-color 0.3s;
+}
+#custom-subtitle:focus { border-color:var(--accent); }
+#custom-subtitle::placeholder { color:#444; }
+
+/* Upload grid */
+.upload-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.upload-cell {
+  aspect-ratio:1/1; border-radius:8px; border:2px dashed #333;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  cursor:pointer; overflow:hidden; position:relative;
+  background:#111; transition:border-color 0.2s, background 0.2s;
+}
+.upload-cell:hover { border-color:var(--accent); background:#1a1a1a; }
+.upload-cell.filled { border:none; }
+.upload-cell input[type="file"] { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; }
+.upload-cell img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; }
+.cell-num { font-size:11px; font-weight:700; color:#333; z-index:1; pointer-events:none; }
+.cell-icon { font-size:20px; color:#333; margin-bottom:3px; z-index:1; pointer-events:none; }
+.upload-cell.filled .cell-icon, .upload-cell.filled .cell-num { display:none; }
+.remove-btn {
+  position:absolute; top:4px; right:4px; width:20px; height:20px;
+  background:rgba(0,0,0,0.75); border:none; border-radius:50%;
+  color:#fff; font-size:11px; cursor:pointer; z-index:10; display:none;
+  align-items:center; justify-content:center;
+}
+.upload-cell.filled .remove-btn { display:flex; }
+
+.photo-count { text-align:center; font-size:11px; color:var(--muted); margin-top:-2px; }
+.photo-count span { color:var(--accent); font-weight:700; transition:color 0.5s; }
+
+.btn-generate {
+  width:100%; padding:16px; background:var(--accent); color:#111;
+  border:none; border-radius:12px;
+  font-family:'Montserrat',sans-serif;
+  font-size:13px; font-weight:800; letter-spacing:3px; text-transform:uppercase;
+  cursor:pointer; transition:filter 0.2s, transform 0.1s, background 0.5s;
+}
+.btn-generate:hover { filter:brightness(1.1); }
+.btn-generate:active { transform:scale(0.98); }
+.btn-generate:disabled { background:#333; color:#555; cursor:not-allowed; filter:none; }
+
+/* ── PREVIEW ── */
+#preview-section { max-width:500px; margin:30px auto 0; padding:0 16px; display:none; }
+#preview-section.visible { display:block; }
+.preview-label {
+  font-size:10px; letter-spacing:3px; text-transform:uppercase;
+  color:var(--accent); margin-bottom:14px; font-weight:700;
+  text-align:center; transition:color 0.5s;
+}
+
+/* ── COLLAGE CARD BASE ── */
+#collage-card {
+  width:100%; max-width:450px; margin:0 auto;
+  position:relative; transition:all 0.6s;
+}
+
+/* ════ LAYOUT STYLES ════
+   Each layout class changes: padding, header position, grid gap,
+   border-radius, title font, deco position, footer style
+*/
+
+/* LAYOUT: classic (yellow/gold default) */
+#collage-card.layout-classic { padding:14px; border-radius:4px; box-shadow:0 24px 80px rgba(0,0,0,0.7); }
+#collage-card.layout-classic .collage-header { text-align:center; padding:10px 0 14px; order:1; }
+#collage-card.layout-classic .collage-grid { order:2; gap:4px; }
+#collage-card.layout-classic .collage-footer-wrap { order:3; }
+#collage-card.layout-classic .c-title { font-family:'Playfair Display',serif; font-size:clamp(15px,4.5vw,22px); letter-spacing:6px; }
+#collage-card.layout-classic .c-deco { font-size:13px; letter-spacing:6px; margin-top:3px; }
+#collage-card.layout-classic .gem { width:10px; height:10px; }
+
+/* LAYOUT: bold (red/black/dark) */
+#collage-card.layout-bold { padding:12px; border-radius:2px; box-shadow:0 24px 80px rgba(0,0,0,0.9); }
+#collage-card.layout-bold .collage-header { text-align:left; padding:8px 4px 12px; order:1; border-left:4px solid rgba(255,255,255,0.3); padding-left:14px; }
+#collage-card.layout-bold .collage-grid { order:2; gap:3px; }
+#collage-card.layout-bold .collage-footer-wrap { order:3; }
+#collage-card.layout-bold .c-title { font-family:'Bebas Neue',sans-serif; font-size:clamp(22px,6vw,34px); letter-spacing:8px; }
+#collage-card.layout-bold .c-dot { width:8px; height:8px; }
+#collage-card.layout-bold .c-deco { display:none; }
+#collage-card.layout-bold .gem { width:14px; height:14px; border-radius:0; }
+
+/* LAYOUT: elegant (white/silver/pearl) */
+#collage-card.layout-elegant { padding:16px; border-radius:6px; box-shadow:0 24px 80px rgba(0,0,0,0.4); border:1px solid rgba(0,0,0,0.1); }
+#collage-card.layout-elegant .collage-header { text-align:center; padding:10px 0 16px; order:1; }
+#collage-card.layout-elegant .collage-grid { order:2; gap:3px; border:1px solid rgba(0,0,0,0.08); }
+#collage-card.layout-elegant .collage-footer-wrap { order:3; }
+#collage-card.layout-elegant .c-title { font-family:'Playfair Display',serif; font-style:italic; font-size:clamp(15px,4.5vw,20px); letter-spacing:3px; }
+#collage-card.layout-elegant .c-deco { font-size:11px; letter-spacing:8px; }
+#collage-card.layout-elegant .gem { width:8px; height:8px; border-radius:50%; }
+
+/* LAYOUT: nature (green/forest/earth/brown) */
+#collage-card.layout-nature { padding:14px 14px 10px; border-radius:8px; box-shadow:0 24px 60px rgba(0,40,0,0.6); }
+#collage-card.layout-nature .collage-header { text-align:center; padding:8px 0 10px; order:1; }
+#collage-card.layout-nature .collage-grid { order:2; gap:5px; border-radius:4px; overflow:hidden; }
+#collage-card.layout-nature .collage-footer-wrap { order:3; }
+#collage-card.layout-nature .c-title { font-family:'Playfair Display',serif; font-size:clamp(14px,4vw,20px); letter-spacing:4px; }
+#collage-card.layout-nature .c-deco { font-size:14px; letter-spacing:4px; }
+#collage-card.layout-nature .gem { width:10px; height:10px; border-radius:2px; transform:rotate(0deg); }
+#collage-card.layout-nature .collage-cell { border-radius:4px; overflow:hidden; }
+
+/* LAYOUT: sky (blue/sky/ocean/cyan) */
+#collage-card.layout-sky { padding:14px; border-radius:12px; box-shadow:0 24px 70px rgba(0,60,120,0.65); }
+#collage-card.layout-sky .collage-header { text-align:center; padding:10px 0 12px; order:1; }
+#collage-card.layout-sky .collage-grid { order:2; gap:4px; border-radius:6px; overflow:hidden; }
+#collage-card.layout-sky .collage-footer-wrap { order:3; }
+#collage-card.layout-sky .c-title { font-family:'Rajdhani',sans-serif; font-size:clamp(18px,5vw,26px); letter-spacing:8px; font-weight:700; }
+#collage-card.layout-sky .c-deco { font-size:14px; letter-spacing:5px; }
+#collage-card.layout-sky .gem { width:10px; height:10px; border-radius:50%; transform:rotate(0deg); }
+
+/* LAYOUT: princess (pink/hot-pink/rose/cherry) */
+#collage-card.layout-princess { padding:16px; border-radius:16px; box-shadow:0 24px 70px rgba(200,0,100,0.5); }
+#collage-card.layout-princess .collage-header { text-align:center; padding:8px 0 14px; order:1; }
+#collage-card.layout-princess .collage-grid { order:2; gap:5px; border-radius:8px; overflow:hidden; }
+#collage-card.layout-princess .collage-footer-wrap { order:3; }
+#collage-card.layout-princess .c-title { font-family:'Dancing Script',cursive; font-size:clamp(20px,5.5vw,30px); letter-spacing:2px; }
+#collage-card.layout-princess .c-deco { font-size:16px; letter-spacing:4px; }
+#collage-card.layout-princess .gem { width:12px; height:12px; border-radius:50%; transform:rotate(0deg); }
+#collage-card.layout-princess .collage-cell { border-radius:6px; overflow:hidden; }
+
+/* LAYOUT: energy (orange/coral/sunset/fire) */
+#collage-card.layout-energy { padding:12px; border-radius:4px; box-shadow:0 24px 70px rgba(180,60,0,0.6); }
+#collage-card.layout-energy .collage-header { text-align:center; padding:8px 0 10px; order:1; }
+#collage-card.layout-energy .collage-grid { order:2; gap:3px; }
+#collage-card.layout-energy .collage-footer-wrap { order:3; }
+#collage-card.layout-energy .c-title { font-family:'Bebas Neue',sans-serif; font-size:clamp(18px,5.5vw,28px); letter-spacing:10px; }
+#collage-card.layout-energy .c-deco { font-size:14px; letter-spacing:4px; }
+#collage-card.layout-energy .gem { width:12px; height:12px; }
+
+/* LAYOUT: dreamy (purple/lavender/violet) */
+#collage-card.layout-dreamy { padding:14px; border-radius:10px; box-shadow:0 24px 70px rgba(80,0,120,0.6); }
+#collage-card.layout-dreamy .collage-header { text-align:center; padding:10px 0 12px; order:1; }
+#collage-card.layout-dreamy .collage-grid { order:2; gap:4px; }
+#collage-card.layout-dreamy .collage-footer-wrap { order:3; }
+#collage-card.layout-dreamy .c-title { font-family:'Dancing Script',cursive; font-size:clamp(18px,5vw,26px); letter-spacing:2px; }
+#collage-card.layout-dreamy .c-deco { font-size:14px; letter-spacing:6px; }
+#collage-card.layout-dreamy .gem { width:10px; height:10px; border-radius:50%; transform:rotate(0deg); }
+#collage-card.layout-dreamy .collage-cell img { filter:saturate(1.1) contrast(1.02) brightness(1.0); }
+
+/* LAYOUT: label (green-label special) */
+#collage-card.layout-label { padding:14px; border-radius:4px; box-shadow:0 20px 70px rgba(0,40,0,0.7); }
+#collage-card.layout-label .collage-header { text-align:center; padding:8px 0 14px; order:1; }
+#collage-card.layout-label .collage-grid { order:2; gap:4px; }
+#collage-card.layout-label .collage-footer-wrap { order:3; }
+#collage-card.layout-label .c-title-wrap { display:inline-block; background:#fff; border:3px solid rgba(0,0,0,0.25); border-radius:3px; padding:5px 18px; position:relative; }
+#collage-card.layout-label .c-title-wrap::before, #collage-card.layout-label .c-title-wrap::after { content:''; position:absolute; top:50%; transform:translateY(-50%); width:8px; height:8px; background:rgba(0,0,0,0.2); border-radius:50%; }
+#collage-card.layout-label .c-title-wrap::before { left:5px; }
+#collage-card.layout-label .c-title-wrap::after { right:5px; }
+#collage-card.layout-label .c-title { font-family:'Playfair Display',serif; font-size:clamp(14px,4.5vw,20px); letter-spacing:5px; color:#1E7A2F !important; }
+#collage-card.layout-label .c-deco { font-size:12px; letter-spacing:4px; }
+#collage-card.layout-label .gem { width:10px; height:10px; }
+
+/* Shared collage inner elements */
+.collage-inner { display:flex; flex-direction:column; }
+.collage-header { }
+.c-title { text-transform:uppercase; word-break:break-word; line-height:1.2; transition:color 0.5s, font-family 0.3s; }
+.c-dot { display:inline-block; width:5px; height:5px; border-radius:50%; margin:0 8px; vertical-align:middle; transition:background 0.5s; }
+.c-deco { font-size:13px; letter-spacing:5px; margin-top:2px; opacity:0.65; transition:opacity 0.3s; }
+.c-sub { font-size:9px; letter-spacing:4px; text-transform:uppercase; margin-top:4px; font-weight:600; display:block; transition:color 0.5s; }
+.collage-grid { display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr); aspect-ratio:1/1; transition:gap 0.5s; }
+.collage-cell { overflow:hidden; position:relative; }
+.collage-cell img { width:100%; height:100%; object-fit:cover; display:block; transition:filter 0.5s; }
+.collage-cell::after { content:''; position:absolute; inset:0; background:rgba(0,0,0,0.04); pointer-events:none; }
+.collage-footer-wrap { padding:10px 0 4px; display:flex; align-items:center; justify-content:center; gap:8px; }
+.footer-line { flex:1; height:1px; transition:background 0.5s; }
+.collage-footer-text { font-size:9px; letter-spacing:4px; text-transform:uppercase; font-weight:700; transition:color 0.5s; }
+.gem { position:absolute; width:10px; height:10px; background:rgba(255,255,255,0.3); transform:rotate(45deg); transition:all 0.5s; }
+.gem.tl{top:5px;left:5px;} .gem.tr{top:5px;right:5px;}
+.gem.bl{bottom:5px;left:5px;} .gem.br{bottom:5px;right:5px;}
+
+/* Save tip */
+.save-tip {
+  margin-top:14px; background:var(--card); border:1px solid var(--border);
+  border-radius:10px; padding:14px 16px; font-size:12px; color:var(--muted);
+  line-height:1.7; text-align:center;
+}
+.save-tip strong { color:var(--accent); transition:color 0.5s; }
+
+/* Transitions on detect */
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+.detecting { animation:pulse 0.9s infinite; }
+@keyframes slideIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+.layout-badge.show { animation:slideIn 0.3s ease; }
+
+/* ── SAVE PANEL ── */
+.save-panel {
+  margin-top: 18px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+  animation: slideIn 0.4s ease;
+}
+.save-panel-label {
+  font-size: 10px; letter-spacing: 3px; text-transform: uppercase;
+  color: var(--accent); font-weight: 700; margin-bottom: 12px;
+  display: flex; align-items: center; gap: 8px; transition: color 0.5s;
+}
+.save-panel-label::before {
+  content: ''; display: inline-block; width: 6px; height: 6px;
+  background: var(--accent); border-radius: 50%; transition: background 0.5s;
+}
+.save-btn-row { display: flex; gap: 10px; }
+.save-btn {
+  flex: 1; display: flex; align-items: center; gap: 12px;
+  padding: 14px 16px; border: none; border-radius: 12px;
+  cursor: pointer; transition: all 0.2s; text-align: left;
+  font-family: 'Montserrat', sans-serif;
+}
+.save-btn:active { transform: scale(0.97); }
+.save-jpg {
+  background: linear-gradient(135deg, #FF7A1A, #e05a00);
+  color: #fff;
+}
+.save-jpg:hover { filter: brightness(1.1); }
+.save-png {
+  background: linear-gradient(135deg, #1A5FCC, #0e3d8a);
+  color: #fff;
+}
+.save-png:hover { filter: brightness(1.1); }
+.save-btn.loading {
+  opacity: 0.65; cursor: not-allowed; pointer-events: none;
+}
+.save-icon { font-size: 24px; flex-shrink: 0; }
+.save-text { display: flex; flex-direction: column; gap: 2px; }
+.save-text strong { font-size: 13px; font-weight: 700; letter-spacing: 1px; display: block; }
+.save-text small { font-size: 10px; opacity: 0.8; display: block; }
+
+/* Save status */
+.save-status {
+  margin-top: 10px; min-height: 20px;
+  font-size: 11px; text-align: center; letter-spacing: 1px;
+  transition: all 0.3s;
+}
+.save-status.working { color: var(--accent); }
+.save-status.done { color: #4CAF50; }
+.save-status.error { color: #ff5555; }
+
+/* Progress bar inside status */
+.progress-bar-wrap {
+  height: 4px; background: #2a2a2a; border-radius: 2px;
+  margin-top: 6px; overflow: hidden;
+}
+.progress-bar {
+  height: 100%; border-radius: 2px;
+  background: var(--accent);
+  width: 0%; transition: width 0.3s ease;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>✦ Smart Collage Maker <span class="rev-badge">REV.1</span></h1>
+  <p>Auto color · Auto layout · Auto title · Upload 9 photos</p>
+</header>
+
+<div class="editor">
+
+  <!-- STEP 1 -->
+  <div class="card">
+    <div class="card-label">Step 1 · Your Theme</div>
+    <div class="theme-row">
+      <div class="theme-input-wrap">
+        <input type="text" id="theme-input" placeholder="e.g. Ocean, Princess, Forest…" maxlength="40"
+          oninput="onThemeType(this.value)">
+      </div>
+      <button class="detect-btn" onclick="detectTheme()">🎨 Detect</button>
+    </div>
+
+    <div class="layout-badge" id="layout-badge">
+      <div class="swatch-box" id="detected-swatch"></div>
+      <div class="badge-text">
+        <strong id="detected-color-name">—</strong>
+        <small id="detected-layout-name">—</small>
+        <small id="detected-hex" style="color:#555">—</small>
+      </div>
+      <div class="layout-icon" id="layout-icon">
+        <span></span><span></span><span></span>
+        <span></span><span></span><span></span>
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+
+    <div class="suggestion-chips">
+      <span class="chip" onclick="setTheme('Yellow')">🟡 Yellow</span>
+      <span class="chip" onclick="setTheme('Orange')">🟠 Orange</span>
+      <span class="chip" onclick="setTheme('Red')">🔴 Red</span>
+      <span class="chip" onclick="setTheme('Pink')">🩷 Pink</span>
+      <span class="chip" onclick="setTheme('Hot Pink')">💗 Hot Pink</span>
+      <span class="chip" onclick="setTheme('Blue')">💙 Blue</span>
+      <span class="chip" onclick="setTheme('Sky Blue')">🩵 Sky Blue</span>
+      <span class="chip" onclick="setTheme('Green')">🌿 Green</span>
+      <span class="chip" onclick="setTheme('Green Label')">🏷️ Green Label</span>
+      <span class="chip" onclick="setTheme('White')">⚪ White</span>
+      <span class="chip" onclick="setTheme('Black')">⚫ Black</span>
+      <span class="chip" onclick="setTheme('Purple')">🟣 Purple</span>
+      <span class="chip" onclick="setTheme('Brown')">🟤 Brown</span>
+      <span class="chip" onclick="setTheme('Silver')">🥈 Silver</span>
+      <span class="chip" onclick="setTheme('Ocean')">🌊 Ocean</span>
+      <span class="chip" onclick="setTheme('Sunset')">🌅 Sunset</span>
+      <span class="chip" onclick="setTheme('Sakura')">🌸 Sakura</span>
+      <span class="chip" onclick="setTheme('Gold')">✨ Gold</span>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="card">
+    <div class="card-label">Step 2 · Collage Title</div>
+    <div class="title-row">
+      <input type="text" id="custom-title" placeholder="e.g. Blue Moments" maxlength="30">
+      <button class="gen-title-btn" onclick="generateTitle()">✦ Generate</button>
+    </div>
+    <input type="text" id="custom-subtitle" placeholder="Subtitle / tagline" maxlength="35">
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="card">
+    <div class="card-label">Step 3 · Upload 9 Photos</div>
+    <div class="upload-grid" id="upload-grid"></div>
+  </div>
+
+  <p class="photo-count">Photos uploaded: <span id="count">0</span> / 9</p>
+  <button class="btn-generate" id="gen-btn" disabled onclick="generateCollage()">✦ Generate Collage</button>
+</div>
+
+<!-- PREVIEW -->
+<div id="preview-section">
+  <p class="preview-label">✦ Your Collage Preview</p>
+  <div id="collage-card" class="layout-classic">
+    <div class="gem tl"></div><div class="gem tr"></div>
+    <div class="gem bl"></div><div class="gem br"></div>
+    <div class="collage-inner">
+      <div class="collage-header">
+        <div id="c-title-wrap" class="c-title-wrap" style="display:none">
+          <h2 class="c-title" id="c-title">Theme · Moments</h2>
+        </div>
+        <h2 class="c-title" id="c-title-plain">Theme · Moments</h2>
+        <div class="c-deco" id="c-deco">✦ ✦ ✦</div>
+        <span class="c-sub" id="c-sub">Collection</span>
+      </div>
+      <div class="collage-grid" id="c-grid"></div>
+      <div class="collage-footer-wrap">
+        <div class="footer-line" id="c-line1"></div>
+        <span class="collage-footer-text" id="c-footer">Collection</span>
+        <div class="footer-line" id="c-line2"></div>
+      </div>
+    </div>
+  </div>
+  <!-- SAVE BUTTONS -->
+  <div class="save-panel" id="save-panel">
+    <div class="save-panel-label">✦ Save Your Collage</div>
+    <div class="save-btn-row">
+      <button class="save-btn save-jpg" onclick="saveCollage('jpg')">
+        <span class="save-icon">🖼️</span>
+        <span class="save-text"><strong>Save as JPG</strong><small>Smaller file · Best for sharing</small></span>
+      </button>
+      <button class="save-btn save-png" onclick="saveCollage('png')">
+        <span class="save-icon">📐</span>
+        <span class="save-text"><strong>Save as PNG</strong><small>High quality · Best for print</small></span>
+      </button>
+    </div>
+    <div class="save-status" id="save-status"></div>
+  </div>
+
+  <div class="save-tip">💡 <strong>Tip:</strong> Use Save as JPG for Facebook sharing, PNG for best quality.</div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════
+//  THEME DATABASE — each entry includes layout + style
+// ════════════════════════════════════════════════════════
+const THEME_DB = {
+  // ── CLASSIC layout (warm light tones)
+  yellow:     { hex:'#FFD700', name:'Golden Yellow',   layout:'classic',  textDark:true,  deco:'✨ ✨ ✨', footer:'Golden Collection',    imgFilter:'saturate(1.1) contrast(1.03)' },
+  gold:       { hex:'#FFD700', name:'Gold',            layout:'classic',  textDark:true,  deco:'✨ ✨ ✨', footer:'Golden Collection',    imgFilter:'saturate(1.1) contrast(1.03)' },
+  amber:      { hex:'#FFBF00', name:'Amber',           layout:'classic',  textDark:true,  deco:'🌟 🌟 🌟', footer:'Amber Collection',     imgFilter:'saturate(1.1) contrast(1.03)' },
+  summer:     { hex:'#FFD700', name:'Summer Gold',     layout:'classic',  textDark:true,  deco:'☀️ ☀️ ☀️', footer:'Summer Collection',    imgFilter:'saturate(1.15) brightness(1.05)' },
+  // ── ENERGY layout (warm vivid)
+  orange:     { hex:'#FF7A1A', name:'Warm Orange',     layout:'energy',   textDark:false, deco:'🍊 🔥 🍊', footer:'Vibrant Collection',   imgFilter:'saturate(1.12) contrast(1.05)' },
+  coral:      { hex:'#FF6B6B', name:'Coral',           layout:'energy',   textDark:false, deco:'🪸 🪸 🪸', footer:'Coral Collection',     imgFilter:'saturate(1.1) contrast(1.04)' },
+  sunset:     { hex:'#FF6B35', name:'Sunset Orange',   layout:'energy',   textDark:false, deco:'🌅 🌅 🌅', footer:'Sunset Collection',    imgFilter:'saturate(1.15) contrast(1.05)' },
+  fire:       { hex:'#FF4500', name:'Fire Red',        layout:'energy',   textDark:false, deco:'🔥 🔥 🔥', footer:'Fire Collection',      imgFilter:'saturate(1.15) contrast(1.06)' },
+  autumn:     { hex:'#C44B1F', name:'Autumn Red',      layout:'energy',   textDark:false, deco:'🍂 🍂 🍂', footer:'Autumn Collection',    imgFilter:'saturate(1.1) contrast(1.04) brightness(0.97)' },
+  // ── BOLD layout (dark/intense)
+  red:        { hex:'#CC1A1A', name:'Scarlet Red',     layout:'bold',     textDark:false, deco:'❤️ ❤️ ❤️', footer:'Scarlet Collection',   imgFilter:'contrast(1.08) saturate(1.1)' },
+  crimson:    { hex:'#CC1A1A', name:'Crimson',         layout:'bold',     textDark:false, deco:'❤️ ❤️ ❤️', footer:'Scarlet Collection',   imgFilter:'contrast(1.08) saturate(1.1)' },
+  black:      { hex:'#141414', name:'Midnight Black',  layout:'bold',     textDark:false, deco:'⚔️ 忍 ⚔️', footer:'Shadow Collection',    imgFilter:'contrast(1.1) brightness(0.92) saturate(0.9)' },
+  dark:       { hex:'#141414', name:'Dark',            layout:'bold',     textDark:false, deco:'⚫ ⚫ ⚫', footer:'Dark Collection',      imgFilter:'contrast(1.1) brightness(0.92)' },
+  navy:       { hex:'#1a2a6c', name:'Deep Navy',       layout:'bold',     textDark:false, deco:'⚓ ⚓ ⚓', footer:'Navy Collection',      imgFilter:'contrast(1.06) saturate(0.95)' },
+  // ── ELEGANT layout (pale/neutral)
+  white:      { hex:'#F5F5F5', name:'Pure White',      layout:'elegant',  textDark:true,  deco:'🤍 🤍 🤍', footer:'Pure Collection',      imgFilter:'saturate(0.95) brightness(1.04) contrast(1.02)' },
+  snow:       { hex:'#F5F5F5', name:'Snow White',      layout:'elegant',  textDark:true,  deco:'❄️ ❄️ ❄️', footer:'Pure Collection',      imgFilter:'saturate(0.9) brightness(1.05)' },
+  silver:     { hex:'#A8A8A8', name:'Silver',          layout:'elegant',  textDark:true,  deco:'⚙️ ⚙️ ⚙️', footer:'Silver Collection',    imgFilter:'saturate(0.85) contrast(1.05)' },
+  grey:       { hex:'#888888', name:'Grey',            layout:'elegant',  textDark:false, deco:'🩶 🩶 🩶', footer:'Grey Collection',      imgFilter:'saturate(0.75) contrast(1.05)' },
+  gray:       { hex:'#888888', name:'Gray',            layout:'elegant',  textDark:false, deco:'🩶 🩶 🩶', footer:'Grey Collection',      imgFilter:'saturate(0.75) contrast(1.05)' },
+  pearl:      { hex:'#EDE8DC', name:'Pearl',           layout:'elegant',  textDark:true,  deco:'🤍 ✨ 🤍', footer:'Pearl Collection',     imgFilter:'saturate(0.9) brightness(1.06) contrast(1.02)' },
+  // ── NATURE layout (organic)
+  green:      { hex:'#1E7A2F', name:'Forest Green',    layout:'nature',   textDark:false, deco:'🌿 🌿 🌿', footer:'Green Collection',     imgFilter:'saturate(1.1) contrast(1.04) brightness(0.98)' },
+  forest:     { hex:'#1E7A2F', name:'Forest Green',    layout:'nature',   textDark:false, deco:'🌲 🌿 🌲', footer:'Forest Collection',    imgFilter:'saturate(1.1) contrast(1.04)' },
+  lime:       { hex:'#7DBF3E', name:'Lime Green',      layout:'nature',   textDark:true,  deco:'🍃 🍃 🍃', footer:'Fresh Collection',     imgFilter:'saturate(1.15) brightness(1.03)' },
+  mint:       { hex:'#3EB489', name:'Mint Green',      layout:'nature',   textDark:true,  deco:'🌿 ✨ 🌿', footer:'Mint Collection',      imgFilter:'saturate(1.1) brightness(1.04)' },
+  nature:     { hex:'#2E7D32', name:'Nature Green',    layout:'nature',   textDark:false, deco:'🌱 🌱 🌱', footer:'Nature Collection',    imgFilter:'saturate(1.1) contrast(1.03)' },
+  earth:      { hex:'#7B4A2A', name:'Earth Brown',     layout:'nature',   textDark:false, deco:'🌍 🌍 🌍', footer:'Earth Collection',     imgFilter:'saturate(0.95) contrast(1.05) brightness(0.97)' },
+  brown:      { hex:'#7B4A2A', name:'Warm Brown',      layout:'nature',   textDark:false, deco:'☕ ☕ ☕', footer:'Earth Collection',     imgFilter:'saturate(0.9) contrast(1.05)' },
+  coffee:     { hex:'#6F4E37', name:'Coffee Brown',    layout:'nature',   textDark:false, deco:'☕ ☕ ☕', footer:'Coffee Collection',    imgFilter:'saturate(0.85) contrast(1.06) brightness(0.95)' },
+  chocolate:  { hex:'#7B3F00', name:'Chocolate',       layout:'nature',   textDark:false, deco:'🍫 🍫 🍫', footer:'Cocoa Collection',     imgFilter:'saturate(0.9) contrast(1.06) brightness(0.94)' },
+  // ── LABEL layout (special green label)
+  'green label':{ hex:'#1E7A2F', name:'Green Label',   layout:'label',    textDark:false, deco:'🌿 🌿 🌿', footer:'Green Collection · Hakuba', imgFilter:'saturate(1.12) contrast(1.05)' },
+  // ── SKY layout (open/airy)
+  blue:       { hex:'#1A5FCC', name:'Royal Blue',      layout:'sky',      textDark:false, deco:'💙 💙 💙', footer:'Blue Collection',      imgFilter:'saturate(1.08) contrast(1.04)' },
+  'sky blue': { hex:'#4DC8F0', name:'Sky Blue',        layout:'sky',      textDark:false, deco:'☁️ ☁️ ☁️', footer:'Endless Sky',           imgFilter:'saturate(1.08) brightness(1.03) contrast(1.03)' },
+  sky:        { hex:'#4DC8F0', name:'Sky Blue',        layout:'sky',      textDark:false, deco:'☁️ ☁️ ☁️', footer:'Endless Sky',           imgFilter:'saturate(1.08) brightness(1.03)' },
+  ocean:      { hex:'#006994', name:'Ocean Blue',      layout:'sky',      textDark:false, deco:'🌊 🌊 🌊', footer:'Ocean Collection',     imgFilter:'saturate(1.1) contrast(1.05) brightness(0.97)' },
+  sea:        { hex:'#006994', name:'Sea Blue',        layout:'sky',      textDark:false, deco:'🌊 🌊 🌊', footer:'Ocean Collection',     imgFilter:'saturate(1.1) contrast(1.05)' },
+  teal:       { hex:'#008080', name:'Teal',            layout:'sky',      textDark:false, deco:'💚 💙 💚', footer:'Teal Collection',      imgFilter:'saturate(1.1) contrast(1.04)' },
+  cyan:       { hex:'#00B4D8', name:'Cyan',            layout:'sky',      textDark:false, deco:'🩵 🩵 🩵', footer:'Cyan Collection',      imgFilter:'saturate(1.12) brightness(1.03)' },
+  ice:        { hex:'#B0E0E6', name:'Ice Blue',        layout:'sky',      textDark:true,  deco:'🧊 🧊 🧊', footer:'Ice Collection',       imgFilter:'saturate(0.85) brightness(1.08)' },
+  winter:     { hex:'#4DC8F0', name:'Winter Blue',     layout:'sky',      textDark:false, deco:'❄️ ❄️ ❄️', footer:'Winter Collection',    imgFilter:'saturate(0.9) brightness(1.05)' },
+  // ── PRINCESS layout (soft/feminine)
+  pink:       { hex:'#F2789F', name:'Blossom Pink',    layout:'princess', textDark:false, deco:'🌸 🌸 🌸', footer:'Blossom Collection',   imgFilter:'saturate(1.05) contrast(1.02) brightness(1.02)' },
+  'hot pink': { hex:'#E8197A', name:'Hot Pink',        layout:'princess', textDark:false, deco:'👑 ✨ 👑', footer:'Princess Collection',  imgFilter:'saturate(1.1) contrast(1.04)' },
+  magenta:    { hex:'#E8197A', name:'Magenta',         layout:'princess', textDark:false, deco:'👑 ✨ 👑', footer:'Princess Collection',  imgFilter:'saturate(1.1) contrast(1.04)' },
+  rose:       { hex:'#E8567A', name:'Rose',            layout:'princess', textDark:false, deco:'🌹 🌹 🌹', footer:'Rose Collection',      imgFilter:'saturate(1.08) contrast(1.03)' },
+  cherry:     { hex:'#E8197A', name:'Cherry Pink',     layout:'princess', textDark:false, deco:'🍒 🍒 🍒', footer:'Cherry Collection',    imgFilter:'saturate(1.12) contrast(1.04)' },
+  sakura:     { hex:'#F2789F', name:'Sakura Pink',     layout:'princess', textDark:false, deco:'🌸 🌸 🌸', footer:'Sakura Collection',    imgFilter:'saturate(1.06) contrast(1.02) brightness(1.03)' },
+  peach:      { hex:'#FFAD8A', name:'Peach',           layout:'princess', textDark:true,  deco:'🍑 🍑 🍑', footer:'Peach Collection',     imgFilter:'saturate(1.1) brightness(1.05)' },
+  spring:     { hex:'#F2789F', name:'Spring Pink',     layout:'princess', textDark:false, deco:'🌸 🌸 🌸', footer:'Spring Collection',    imgFilter:'saturate(1.08) brightness(1.03)' },
+  // ── DREAMY layout (purple/mystical)
+  purple:     { hex:'#7B2D8B', name:'Deep Purple',     layout:'dreamy',   textDark:false, deco:'💜 💜 💜', footer:'Purple Collection',    imgFilter:'saturate(1.08) contrast(1.04) brightness(0.97)' },
+  violet:     { hex:'#7B2D8B', name:'Violet',          layout:'dreamy',   textDark:false, deco:'💜 💜 💜', footer:'Purple Collection',    imgFilter:'saturate(1.08) contrast(1.04)' },
+  lavender:   { hex:'#9B6FD4', name:'Lavender',        layout:'dreamy',   textDark:false, deco:'💜 🌸 💜', footer:'Lavender Collection',  imgFilter:'saturate(1.0) contrast(1.02) brightness(1.02)' },
+};
+
+const LAYOUT_NAMES = {
+  classic:  '✦ Classic · Centered · Playfair serif',
+  bold:     '⚡ Bold · Left-align · Bebas Neue display',
+  elegant:  '🤍 Elegant · Italic serif · Rounded gems',
+  nature:   '🌿 Nature · Rounded grid · Organic feel',
+  sky:      '🩵 Sky · Rounded card · Rajdhani font',
+  princess: '👑 Princess · Rounded cells · Script font',
+  energy:   '🔥 Energy · Tight grid · Bebas Neue display',
+  dreamy:   '💜 Dreamy · Soft shadow · Script font',
+  label:    '🏷️ Label · White badge · Brand style',
+};
+
+const TITLE_BANK = {
+  yellow:['Yellow Moments','Golden Hour','Sunshine Days','Yellow Vibes'],
+  gold:['Golden Collection','Gold Rush','Gilded Moments'],
+  orange:['Orange Crush','Tangerine Dreams','Orange Vibes','Citrus Days'],
+  red:['Red Moments','Scarlet Days','Red Hot','Bold in Red'],
+  pink:['Pink Moments','Blossom Days','Pretty in Pink','Rose Tinted'],
+  'hot pink':['Pretty in Pink','Hot Pink Energy','Pink Power','Neon Blossom'],
+  sakura:['Sakura Season','Cherry Blossom','Sakura Moments','Spring in Japan'],
+  blue:['Blue Moments','Deep Blue','Into the Blue','Blue Days'],
+  'sky blue':['Blue Sky Days','Open Sky','Skyward','Cloud Nine'],
+  sky:['Blue Sky','Open Skies','Above the Clouds'],
+  ocean:['Deep Ocean','Into the Ocean','Ocean Waves','Sea Breeze'],
+  green:['Green Label','Into the Green','Evergreen','Nature Walk'],
+  'green label':['Green Label','Label Edition','Certified Green'],
+  white:['White & Pure','White Moments','Pure Collection','Snow White'],
+  black:['Black Edition','Dark Side','Shadow Days','Noir Collection'],
+  purple:['Purple Haze','Violet Dreams','Purple Moments','Royal Purple'],
+  brown:['Earthen Tones','Coffee Break','Brown Sugar'],
+  silver:['Silver Lining','Chrome Days','Silver Edition'],
+  sunset:['Golden Sunset','Sunset Hours','Dusk Collection','Twilight'],
+  default:['Color Moments','My Collection','Photo Story','Visual Journey'],
+};
+
+// ════════════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════════════
+const images = new Array(9).fill(null);
+let currentTheme = null;
+
+// ════════════════════════════════════════════════════════
+//  BUILD UPLOAD GRID
+// ════════════════════════════════════════════════════════
+(function buildGrid() {
+  const grid = document.getElementById('upload-grid');
+  for (let i = 0; i < 9; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'upload-cell'; cell.id = `cell-${i}`;
+    cell.innerHTML = `<span class="cell-icon">＋</span><span class="cell-num">${i+1}</span>
+      <input type="file" accept="image/*" onchange="handleFile(event,${i})">
+      <button class="remove-btn" onclick="removeImage(event,${i})">✕</button>`;
+    grid.appendChild(cell);
+  }
+})();
+
+function handleFile(e, idx) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    images[idx] = ev.target.result;
+    const cell = document.getElementById(`cell-${idx}`);
+    cell.classList.add('filled');
+    let img = cell.querySelector('img');
+    if (!img) { img = document.createElement('img'); cell.appendChild(img); }
+    img.src = ev.target.result;
+    updateCount();
+  };
+  reader.readAsDataURL(file);
+}
+function removeImage(e, idx) {
+  e.stopPropagation(); images[idx] = null;
+  const cell = document.getElementById(`cell-${idx}`);
+  cell.classList.remove('filled');
+  const img = cell.querySelector('img'); if (img) img.remove();
+  cell.querySelector('input').value = ''; updateCount();
+}
+function updateCount() {
+  const filled = images.filter(Boolean).length;
+  document.getElementById('count').textContent = filled;
+  document.getElementById('gen-btn').disabled = filled < 9;
+}
+
+// ════════════════════════════════════════════════════════
+//  THEME DETECTION
+// ════════════════════════════════════════════════════════
+function setTheme(theme) {
+  document.getElementById('theme-input').value = theme;
+  detectTheme();
+}
+function onThemeType(val) {
+  clearTimeout(window._typeTimer);
+  window._typeTimer = setTimeout(() => { if(val.trim()) detectTheme(true); }, 700);
+}
+function detectTheme(silent = false) {
+  const raw = document.getElementById('theme-input').value.trim().toLowerCase();
+  if (!raw) return;
+  const btn = document.querySelector('.detect-btn');
+  if (!silent) { btn.textContent = '🔍 Detecting…'; btn.classList.add('detecting'); }
+  setTimeout(() => {
+    let match = THEME_DB[raw];
+    if (!match) {
+      for (const key of Object.keys(THEME_DB)) {
+        if (raw.includes(key) || key.includes(raw)) { match = THEME_DB[key]; break; }
+      }
+    }
+    if (!match) match = generateColorFromString(raw);
+    applyTheme(match, raw);
+    btn.innerHTML = '🎨 Detect'; btn.classList.remove('detecting');
+  }, silent ? 0 : 500);
+}
+
+function generateColorFromString(str) {
+  let hash = 0;
+  for (let c of str) hash = c.charCodeAt(0) + ((hash << 5) - hash);
+  const h = Math.abs(hash) % 360;
+  const s = 65 + (Math.abs(hash >> 8) % 25);
+  const l = 40 + (Math.abs(hash >> 16) % 20);
+  return {
+    hex: hslToHex(h, s, l), name: capitalize(str) + ' Tone',
+    layout: 'classic', textDark: l > 60,
+    deco: '✦ ✦ ✦', footer: capitalize(str) + ' Collection',
+    imgFilter: 'saturate(1.05) contrast(1.03)'
+  };
+}
+
+function applyTheme(theme, rawName) {
+  currentTheme = theme;
+  document.documentElement.style.setProperty('--accent', theme.hex);
+
+  // Badge
+  const badge = document.getElementById('layout-badge');
+  badge.classList.add('show');
+  document.getElementById('detected-swatch').style.background = theme.hex;
+  document.getElementById('detected-color-name').textContent = theme.name;
+  document.getElementById('detected-layout-name').textContent = LAYOUT_NAMES[theme.layout] || theme.layout;
+  document.getElementById('detected-hex').textContent = theme.hex.toUpperCase() + '  ·  theme: "' + rawName + '"';
+
+  // Auto-suggest title placeholder
+  const titleInput = document.getElementById('custom-title');
+  if (!titleInput.value) {
+    titleInput.placeholder = getTitleSuggestions(rawName)[0];
+  }
+  // Auto-suggest subtitle placeholder
+  const subInput = document.getElementById('custom-subtitle');
+  if (!subInput.value) {
+    subInput.placeholder = theme.footer;
+  }
+}
+
+// ════════════════════════════════════════════════════════
+//  TITLE GENERATOR
+// ════════════════════════════════════════════════════════
+function getTitleSuggestions(theme) {
+  const key = theme.toLowerCase();
+  for (const k of Object.keys(TITLE_BANK)) {
+    if (key.includes(k) || k.includes(key)) return TITLE_BANK[k];
+  }
+  return TITLE_BANK.default;
+}
+function generateTitle() {
+  const raw = document.getElementById('theme-input').value.trim() || 'Color';
+  const suggestions = getTitleSuggestions(raw.toLowerCase());
+  const titleInput = document.getElementById('custom-title');
+  const current = titleInput.value;
+  const idx = suggestions.indexOf(current);
+  titleInput.value = suggestions[(idx + 1) % suggestions.length];
+  const subInput = document.getElementById('custom-subtitle');
+  if (!subInput.value && currentTheme) subInput.value = currentTheme.footer;
+}
+
+// ════════════════════════════════════════════════════════
+//  GENERATE COLLAGE — full auto-rearrange
+// ════════════════════════════════════════════════════════
+function generateCollage() {
+  const rawTheme = document.getElementById('theme-input').value.trim() || 'Color';
+  const titleVal = document.getElementById('custom-title').value.trim() || getTitleSuggestions(rawTheme.toLowerCase())[0];
+  const subtitleVal = document.getElementById('custom-subtitle').value.trim() || (currentTheme ? currentTheme.footer : rawTheme + ' Collection');
+  const theme = currentTheme || generateColorFromString(rawTheme.toLowerCase());
+
+  const card = document.getElementById('collage-card');
+
+  // ── 1. SWAP LAYOUT CLASS
+  card.className = 'layout-' + theme.layout;
+
+  // ── 2. FRAME COLOR + gradient per layout
+  const gradients = {
+    classic:  `${theme.hex}`,
+    bold:     `linear-gradient(160deg, ${lighten(theme.hex, -20)} 0%, ${theme.hex} 100%)`,
+    elegant:  `linear-gradient(160deg, ${lighten(theme.hex, 8)} 0%, ${theme.hex} 60%, ${lighten(theme.hex, -5)} 100%)`,
+    nature:   `linear-gradient(150deg, ${lighten(theme.hex, 10)} 0%, ${theme.hex} 100%)`,
+    sky:      `linear-gradient(160deg, ${lighten(theme.hex, 15)} 0%, ${theme.hex} 60%, ${lighten(theme.hex, -10)} 100%)`,
+    princess: `linear-gradient(160deg, ${lighten(theme.hex, 12)} 0%, ${theme.hex} 55%, ${lighten(theme.hex, -8)} 100%)`,
+    energy:   `${theme.hex}`,
+    dreamy:   `linear-gradient(150deg, ${lighten(theme.hex, 12)} 0%, ${theme.hex} 60%, ${lighten(theme.hex, -15)} 100%)`,
+    label:    `${theme.hex}`,
+  };
+  card.style.background = gradients[theme.layout] || theme.hex;
+
+  // ── 3. TEXT COLOURS
+  const textColor   = theme.textDark ? 'rgba(0,0,0,0.85)'   : 'rgba(255,255,255,0.92)';
+  const mutedColor  = theme.textDark ? 'rgba(0,0,0,0.5)'    : 'rgba(255,255,255,0.55)';
+  const lineColor   = theme.textDark ? 'rgba(0,0,0,0.2)'    : 'rgba(255,255,255,0.35)';
+  const gemColor    = theme.textDark ? 'rgba(0,0,0,0.2)'    : 'rgba(255,255,255,0.35)';
+
+  // ── 4. TITLE (label layout uses wrapper div, others use plain h2)
+  const wrap = document.getElementById('c-title-wrap');
+  const plain = document.getElementById('c-title-plain');
+  const titleInWrap = document.getElementById('c-title');
+
+  if (theme.layout === 'label') {
+    wrap.style.display = 'inline-block';
+    plain.style.display = 'none';
+    titleInWrap.textContent = titleVal;
+    // label uses fixed green color set in CSS
+  } else {
+    wrap.style.display = 'none';
+    plain.style.display = 'block';
+    // Split title at midpoint for dot separator
+    const parts = titleVal.split(' ');
+    if (parts.length >= 2) {
+      const mid = Math.floor(parts.length / 2);
+      plain.innerHTML = parts.slice(0,mid).join(' ')
+        + ` <span class="c-dot" style="background:${mutedColor}"></span> `
+        + parts.slice(mid).join(' ');
+    } else {
+      plain.textContent = titleVal;
+    }
+    plain.style.color = textColor;
+  }
+
+  // ── 5. DECO / SUB / FOOTER
+  document.getElementById('c-deco').textContent = theme.deco;
+  document.getElementById('c-deco').style.color = mutedColor;
+  document.getElementById('c-sub').textContent = subtitleVal;
+  document.getElementById('c-sub').style.color = mutedColor;
+  document.getElementById('c-footer').textContent = subtitleVal;
+  document.getElementById('c-footer').style.color = mutedColor;
+  document.getElementById('c-line1').style.background = lineColor;
+  document.getElementById('c-line2').style.background = lineColor;
+  document.querySelectorAll('.gem').forEach(g => g.style.background = gemColor);
+
+  // ── 6. PHOTO GRID with per-theme image filter
+  const grid = document.getElementById('c-grid');
+  grid.innerHTML = '';
+  images.forEach((src, i) => {
+    const cell = document.createElement('div');
+    cell.className = 'collage-cell';
+    const img = document.createElement('img');
+    img.src = src; img.alt = `Photo ${i+1}`;
+    img.style.filter = theme.imgFilter || 'saturate(1.05) contrast(1.02)';
+    cell.appendChild(img);
+    grid.appendChild(cell);
+  });
+
+  // ── 7. SHOW PREVIEW + SAVE PANEL
+  const section = document.getElementById('preview-section');
+  section.classList.add('visible');
+  // Reset save status on each new generation
+  const status = document.getElementById('save-status');
+  if (status) { status.className = 'save-status'; status.innerHTML = ''; }
+  // Update save panel accent to match theme
+  document.documentElement.style.setProperty('--accent', theme.hex);
+  section.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+// ════════════════════════════════════════════════════════
+//  SAVE AS JPG / PNG using html2canvas
+// ════════════════════════════════════════════════════════
+async function saveCollage(format) {
+  const card = document.getElementById('collage-card');
+  const status = document.getElementById('save-status');
+  const jpgBtn = document.querySelector('.save-jpg');
+  const pngBtn = document.querySelector('.save-png');
+
+  // UI: loading state
+  jpgBtn.classList.add('loading');
+  pngBtn.classList.add('loading');
+  status.className = 'save-status working';
+  status.innerHTML = `⏳ Rendering collage…
+    <div class="progress-bar-wrap"><div class="progress-bar" id="prog"></div></div>`;
+
+  // Animate fake progress bar
+  let prog = 0;
+  const progColor = (currentTheme && currentTheme.hex) ? currentTheme.hex : '#FFD700';
+  const ticker = setInterval(() => {
+    prog = Math.min(prog + 8, 88);
+    const el = document.getElementById('prog');
+    if (el) { el.style.width = prog + '%'; el.style.background = progColor; }
+  }, 120);
+
+  try {
+    // Wait for DOM paint
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+    const canvas = await html2canvas(card, {
+      scale: 3,
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: null,
+      logging: false,
+      removeContainer: true,
+      imageTimeout: 15000,
+    });
+
+    clearInterval(ticker);
+    const el = document.getElementById('prog');
+    if (el) el.style.width = '100%';
+
+    // Build filename
+    const rawTheme = document.getElementById('theme-input').value.trim() || 'collage';
+    const titleRaw = document.getElementById('custom-title').value.trim() || rawTheme;
+    const safeName = (titleRaw + '_collage')
+      .toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    const ts = new Date().toISOString().slice(0, 10);
+    const filename = `${safeName}_${ts}.${format}`;
+
+    // Convert and trigger download
+    const mimeType = format === 'jpg' ? 'image/jpeg' : 'image/png';
+    const quality  = format === 'jpg' ? 0.95 : undefined;
+    canvas.toBlob(blob => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+    }, mimeType, quality);
+
+    status.className = 'save-status done';
+    status.innerHTML = `✅ Saved! <strong>${filename}</strong> — check your Downloads folder.`;
+
+  } catch (err) {
+    clearInterval(ticker);
+    console.error(err);
+    status.className = 'save-status error';
+    status.innerHTML = `⚠️ Export failed. Please take a screenshot instead.<br><small>${err.message}</small>`;
+  } finally {
+    jpgBtn.classList.remove('loading');
+    pngBtn.classList.remove('loading');
+  }
+}
+
+// ════════════════════════════════════════════════════════
+//  UTILITIES
+// ════════════════════════════════════════════════════════
+function capitalize(str) {
+  return str.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+}
+function hslToHex(h, s, l) {
+  s /= 100; l /= 100;
+  const a = s * Math.min(l, 1-l);
+  const f = n => {
+    const k = (n + h/30) % 12;
+    const col = l - a * Math.max(Math.min(k-3, 9-k, 1), -1);
+    return Math.round(255*col).toString(16).padStart(2,'0');
+  };
+  return `#${f(0)}${f(8)}${f(4)}`;
+}
+function lighten(hex, amount) {
+  // Simple hex lighten/darken
+  let r = parseInt(hex.slice(1,3),16);
+  let g = parseInt(hex.slice(3,5),16);
+  let b = parseInt(hex.slice(5,7),16);
+  r = Math.min(255, Math.max(0, r + amount));
+  g = Math.min(255, Math.max(0, g + amount));
+  b = Math.min(255, Math.max(0, b + amount));
+  return '#' + [r,g,b].map(v => v.toString(16).padStart(2,'0')).join('');
+}
+</script>
+</body>
+</html>
